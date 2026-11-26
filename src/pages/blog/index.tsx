@@ -2,7 +2,6 @@ import { type GetStaticProps, type NextPage } from "next";
 import Link from "next/link";
 
 import { SeoHead } from "~/component/SeoHead";
-import { AdSenseUnit } from "~/component/AdSense";
 import { buildCollectionPageSchema, buildItemListSchema } from "~/lib/seo";
 import blogContent from "~/generated/blog-content.json";
 
@@ -93,8 +92,6 @@ const BlogIndexPage: NextPage<BlogIndexProps> = ({ posts }) => {
               </p>
             </Link>
           </div>
-
-          <AdSenseUnit className="mb-12" />
 
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {posts.map(({ slug, frontmatter }) => (

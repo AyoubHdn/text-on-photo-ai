@@ -11,7 +11,6 @@ import { api } from "~/utils/api";
 import "~/styles/globals.css";
 import { Header } from "~/component/Header";
 import { Footer } from "~/component/Footer";
-import { BuyerAwareAdSenseScript } from "~/component/AdSense";
 import { MauticTracking } from "~/component/MauticTracking";
 import { MauticLocaleSync } from "~/component/MauticLocaleSync";
 import { ZakhrafaPromoBanner } from "~/component/ZakhrafaPromoBanner";
@@ -164,7 +163,6 @@ const MyApp: AppType<{ session: Session | null }> = ({
 
   return (
     <SessionProvider session={session}>
-      <BuyerAwareAdSenseScript />
       <MauticTracking />
       <MauticLocaleSync />
       {shouldNoindexRoute && (

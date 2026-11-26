@@ -1,6 +1,5 @@
 import { type GetStaticPaths, type GetStaticProps, type NextPage } from "next";
 import Link from "next/link";
-import { AdSenseUnit } from "~/component/AdSense";
 import { SeoHead } from "~/component/SeoHead";
 import blogContent from "~/generated/blog-content.json";
 import { buildArticleSchema, buildBreadcrumbSchema } from "~/lib/seo";
@@ -86,8 +85,6 @@ const PostPage: NextPage<PostPageProps> = ({ slug, frontmatter, html }) => {
             className="prose prose-lg dark:prose-invert max-w-none"
             dangerouslySetInnerHTML={{ __html: html }}
           />
-
-          <AdSenseUnit className="px-0" />
 
           <section className="mt-16 rounded-2xl border border-slate-200 bg-slate-50 p-8 dark:border-slate-700 dark:bg-slate-800">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
