@@ -62,13 +62,13 @@ jobs:
       ASYNC_GENERATION_ENABLED: "false"
       GENERATION_RECOVERY_ENABLED: "false"
       DB_STRIPE_BACKEND: prisma
-      APP_SOURCE_SHA: b0aff77a9c7056005b2c6acfa301d93f5096ebe8
+      APP_SOURCE_SHA: 282f0627c04ac612feea9377e6bf47c670b2e63b
 
     steps:
       - name: Check out fix branch history
         uses: actions/checkout@v4
         with:
-          ref: fix/stripe-webhook-async-crypto
+          ref: seo/remove-adsense
           fetch-depth: 0
 
       - name: Pin reviewed application source
@@ -110,6 +110,7 @@ jobs:
 
       - name: Run relevant application and migration tests
         run: |
+          node --experimental-strip-types --test tests/no-adsense.test.mjs
           node --experimental-strip-types --test tests/json-response.test.mjs
           node --experimental-strip-types --test tests/active-db-service.integration.test.mjs
           node --experimental-strip-types --test tests/legacy-generation-lifecycle.test.mjs
@@ -177,6 +178,10 @@ jobs:
             echo 'Compiled client async flag is enabled'
             exit 1
           fi
+          if grep -RIlE 'adsbygoogle|googlesyndication' .open-next --exclude=ads.txt --exclude=app-ads.txt >/dev/null 2>&1; then
+            echo 'AdSense runtime code found in .open-next'
+            exit 1
+          fi
           echo 'Production public inputs are present; client async is disabled; placeholders are absent'
 
       - name: Verify bundle and Cloudflare dry-runs
@@ -213,7 +218,7 @@ jobs:
       - name: Upload production OpenNext artifact
         uses: actions/upload-artifact@v4
         with:
-          name: namedesignai-open-next-production-stripe-async-crypto-b0aff77a
+          name: namedesignai-open-next-production-no-adsense-282f0627
           path: .open-next/**
           if-no-files-found: error
           retention-days: 3
