@@ -50,8 +50,8 @@ test("success callback preserves prompt and synchronous-equivalent metadata", ()
 test("requested app model remains distinct from provider model", () => {
   const parsed = parseAsyncGenerationSuccessCallback(successCallback());
   assert.ok(parsed);
-  const providerModel = "black-forest-labs/flux-schnell";
-  assert.equal(providerModel, "black-forest-labs/flux-schnell");
+  const providerModel = "black-forest-labs/flux-2-klein-4b";
+  assert.equal(providerModel, "black-forest-labs/flux-2-klein-4b");
   assert.equal(parsed.iconMetadata.model, "flux-schnell");
   assert.notEqual(parsed.iconMetadata.model, providerModel);
 });
@@ -168,3 +168,24 @@ test("authoritative Mautic sync preserves refunded credits without blocking fail
   assert.equal(observedCredits, "7");
 });
 console.log("async generation parity tests passed");
+
+test("flux-schnell app model maps to FLUX.2 klein 4B in both generation paths", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const router = await readFile(new URL("../src/server/api/routers/generate.ts", import.meta.url), "utf8");
+  assert.match(router, /const FLUX_SCHNELL_PROVIDER_MODEL = "black-forest-labs\/flux-2-klein-4b";/);
+  assert.match(router, /"flux-schnell": FLUX_SCHNELL_PROVIDER_MODEL,/);
+  assert.match(router, /"flux-schnell": \{ credits: 1 \},/);
+  assert.doesNotMatch(router, /black-forest-labs\/flux-schnell/);
+  const { SUPPORTED_MODELS, SUPPORTED_APP_MODELS } = await import("../workers/generation-lambda/src/types.ts");
+  assert.ok(SUPPORTED_MODELS.has("black-forest-labs/flux-2-klein-4b"));
+  assert.ok(!SUPPORTED_MODELS.has("black-forest-labs/flux-schnell"));
+  assert.ok(SUPPORTED_APP_MODELS.has("flux-schnell"));
+});
+
+test("Lambda klein provider sends webp input and runs one prediction per requested image", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../workers/generation-lambda/src/replicateProvider.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /black-forest-labs\/flux-schnell/);
+  assert.match(source, /case "black-forest-labs\/flux-2-klein-4b":\s*\n(?:\s*\/\/.*\n)?\s*return \{ prompt: job\.prompt, go_fast: false, output_megapixels: "1", aspect_ratio: job\.aspectRatio, output_format: "webp", output_quality: 80 \};/);
+  assert.match(source, /Array\.from\(\{ length: job\.numberOfImages \}, \(\) => this\.client\.run\(/);
+});

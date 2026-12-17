@@ -5,7 +5,7 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 const NANO_TIMEOUT_MS = 180_000;
 
 type SupportedModel =
-  | "black-forest-labs/flux-schnell"
+  | "black-forest-labs/flux-2-klein-4b"
   | "black-forest-labs/flux-dev"
   | "ideogram-ai/ideogram-v2-turbo"
   | "google/nano-banana-pro"
@@ -20,8 +20,9 @@ function timeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
 
 function inputFor(job: GenerationJobPayload): Record<string, unknown> {
   switch (job.model as SupportedModel) {
-    case "black-forest-labs/flux-schnell":
-      return { prompt: job.prompt, go_fast: false, megapixels: "1", num_outputs: job.numberOfImages, aspect_ratio: job.aspectRatio, output_format: "webp", output_quality: 80, num_inference_steps: 4 };
+    case "black-forest-labs/flux-2-klein-4b":
+      // Serves the internal "flux-schnell" option. No num_outputs: generate() runs one prediction per image.
+      return { prompt: job.prompt, go_fast: false, output_megapixels: "1", aspect_ratio: job.aspectRatio, output_format: "webp", output_quality: 80 };
     case "black-forest-labs/flux-dev":
       return { prompt: job.prompt, go_fast: false, megapixels: "1", num_outputs: job.numberOfImages, aspect_ratio: job.aspectRatio, output_format: "webp", output_quality: 80, num_inference_steps: 28 };
     case "ideogram-ai/ideogram-v2-turbo":
@@ -81,6 +82,14 @@ export class ReplicateGenerationProvider implements GenerationProvider {
       const completed = await timeout(this.client.wait(prediction, { interval: 1000 }), NANO_TIMEOUT_MS);
       const raw = Array.isArray(completed.output) ? completed.output : [completed.output];
       return { predictionId: prediction.id, outputs: await Promise.all(raw.map(bytesFromOutput)) };
+    }
+    if (job.model === "black-forest-labs/flux-2-klein-4b") {
+      const runs = await timeout(
+        Promise.all(Array.from({ length: job.numberOfImages }, () => this.client.run(job.model as `${string}/${string}`, { input }))),
+        DEFAULT_TIMEOUT_MS,
+      );
+      const values = runs.flatMap((run) => (Array.isArray(run) ? (run as unknown[]) : [run]));
+      return { outputs: await Promise.all(values.map(bytesFromOutput)) };
     }
     const raw = await timeout(this.client.run(job.model as `${string}/${string}`, { input }), DEFAULT_TIMEOUT_MS);
     const values = Array.isArray(raw) ? raw : [raw];

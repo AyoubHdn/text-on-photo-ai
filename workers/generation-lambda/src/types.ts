@@ -1,6 +1,6 @@
 export const JOB_VERSION = 1 as const;
 export const SUPPORTED_MODELS = new Set([
-  "black-forest-labs/flux-schnell",
+  "black-forest-labs/flux-2-klein-4b",
   "black-forest-labs/flux-dev",
   "ideogram-ai/ideogram-v2-turbo",
   "google/nano-banana-pro",

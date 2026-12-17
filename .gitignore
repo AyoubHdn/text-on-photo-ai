@@ -50,3 +50,6 @@ workers/db/generated/
 !/public/ads.txt
 /worker-configuration.d.ts
 /workers/db/worker-configuration.d.ts
+
+# local model comparison output (scripts/compare-flux-models.mjs)
+/tmp/

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/stripe-webhook-async-crypto
+      - feat/flux-2-klein
   workflow_dispatch:
 
 permissions:
@@ -62,13 +63,15 @@ jobs:
       ASYNC_GENERATION_ENABLED: "false"
       GENERATION_RECOVERY_ENABLED: "false"
       DB_STRIPE_BACKEND: prisma
-      APP_SOURCE_SHA: 282f0627c04ac612feea9377e6bf47c670b2e63b
+      # feat/flux-2-klein builds its own pushed commit (AdSense removal + FLUX.2 klein provider).
+      # Every other trigger keeps building the reviewed seo/remove-adsense source 282f062.
+      APP_SOURCE_SHA: ${{ github.ref_name == 'feat/flux-2-klein' && github.sha || '282f0627c04ac612feea9377e6bf47c670b2e63b' }}
 
     steps:
       - name: Check out fix branch history
         uses: actions/checkout@v4
         with:
-          ref: seo/remove-adsense
+          ref: ${{ github.ref_name == 'feat/flux-2-klein' && github.sha || 'seo/remove-adsense' }}
           fetch-depth: 0
 
       - name: Pin reviewed application source
@@ -198,6 +201,10 @@ jobs:
           grep -Fq '"ASYNC_GENERATION_ENABLED": "false"' wrangler.jsonc
           grep -Fq '"NEXT_PUBLIC_ASYNC_GENERATION_FEATURE_ENABLED": "false"' wrangler.jsonc
           grep -Fq '"GENERATION_RECOVERY_ENABLED": "false"' workers/db/wrangler.jsonc
+          if [[ "${GITHUB_REF_NAME}" == "feat/flux-2-klein" ]]; then
+            grep -Fq 'const FLUX_SCHNELL_PROVIDER_MODEL = "black-forest-labs/flux-2-klein-4b";' src/server/api/routers/generate.ts
+            grep -Fq '"flux-schnell": { credits: 1 },' src/server/api/routers/generate.ts
+          fi
           echo 'OpenNext bundle and Worker dry-runs passed; no deployment was attempted'
 
       - name: Write and verify build provenance
@@ -218,7 +225,7 @@ jobs:
       - name: Upload production OpenNext artifact
         uses: actions/upload-artifact@v4
         with:
-          name: namedesignai-open-next-production-no-adsense-282f0627
+          name: ${{ github.ref_name == 'feat/flux-2-klein' && format('namedesignai-open-next-production-flux-2-klein-{0}', github.sha) || 'namedesignai-open-next-production-no-adsense-282f0627' }}
           path: .open-next/**
           if-no-files-found: error
           retention-days: 3

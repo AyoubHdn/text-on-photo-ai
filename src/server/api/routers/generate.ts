@@ -106,6 +106,8 @@ const FLUX_2_KLEIN_SUPPORTED_ASPECT_RATIOS = [
 const FRIENDLY_GENERATION_BUSY_MESSAGE =
   "Generation is temporarily busy at our AI provider due to high demand. Please try again shortly. If generation fails, your credits are refunded automatically.";
 const DEFAULT_GENERATION_TIMEOUT_MS = 120000;
+// Provider behind the internal "flux-schnell" model ID (label, price and DB value unchanged).
+const FLUX_SCHNELL_PROVIDER_MODEL = "black-forest-labs/flux-2-klein-4b";
 const NANO_BANANA_ATTEMPT_TIMEOUT_BY_MODEL_MS = {
   "google/nano-banana": DEFAULT_GENERATION_TIMEOUT_MS,
   "google/nano-banana-pro": 180000,
@@ -898,20 +900,21 @@ const generateImages = async (
       input.image_input = options.inputImageUrls;
     }
   } else if (model === "flux-schnell") {
-    path = "black-forest-labs/flux-schnell";
+    // The internal "flux-schnell" option (1 credit) is served by FLUX.2 [klein] 4B.
+    // klein has no num_outputs: one prediction returns one image, so the
+    // execution step below runs numberOfImages predictions in parallel.
+    path = FLUX_SCHNELL_PROVIDER_MODEL;
     input = {
       prompt,
       go_fast: false,
-      megapixels: "1",
-      num_outputs: numberOfImages,
+      output_megapixels: "1",
       aspect_ratio: aspectRatio,
       output_format: "webp",
       output_quality: 80,
-      num_inference_steps: 4,
     };
-    if (options?.inputImageUrls?.[0]) {
-      input.image = options.inputImageUrls[0];
-      input.prompt_strength = 0.82;
+    if (options?.inputImageUrls?.length) {
+      // klein accepts up to 5 reference images; it has no prompt_strength.
+      input.images = options.inputImageUrls.slice(0, 5);
     }
   } else if (model === "flux-dev") {
     path = "black-forest-labs/flux-dev";
@@ -1042,6 +1045,15 @@ const generateImages = async (
       const nanoBananaResult = await runNanoBananaPrediction(model, input, context);
       rawOutput = nanoBananaResult.output;
       predictionId = nanoBananaResult.predictionId;
+    } else if (model === "flux-schnell") {
+      const runs = await withTimeout(
+        Promise.all(
+          Array.from({ length: numberOfImages }, () => replicate.run(path, { input })),
+        ),
+        DEFAULT_GENERATION_TIMEOUT_MS,
+        "Generation timed out while waiting for model response",
+      );
+      rawOutput = runs.flatMap((run) => (Array.isArray(run) ? (run as unknown[]) : [run]));
     } else {
       rawOutput = await withTimeout(
         replicate.run(path, { input }),
@@ -1985,7 +1997,7 @@ export const generateRouter = createTRPCRouter({
       }
 
       const providerModel = {
-        "flux-schnell": "black-forest-labs/flux-schnell",
+        "flux-schnell": FLUX_SCHNELL_PROVIDER_MODEL,
         "flux-dev": "black-forest-labs/flux-dev",
         "ideogram-ai/ideogram-v2-turbo": "ideogram-ai/ideogram-v2-turbo",
         "google/nano-banana-pro": "google/nano-banana-pro",
