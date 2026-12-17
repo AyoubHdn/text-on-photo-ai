@@ -7,6 +7,10 @@ import assert from "node:assert/strict";
 const root = join(fileURLToPath(new URL("..", import.meta.url)), "src");
 const forbidden = /adsbygoogle|googlesyndication|AdSenseUnit|NEXT_PUBLIC_ADSENSE|ca-pub-/i;
 
+/**
+ * @param {string} dir
+ * @returns {Promise<string[]>}
+ */
 async function sourceFiles(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   const files = [];
